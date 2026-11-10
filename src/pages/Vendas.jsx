@@ -81,6 +81,7 @@ export default function Vendas() {
   const [modoPagamento, setModoPagamento] = useState(false)
   const [parcelamento, setParcelamento] = useState('1x')
   const [comEntrada, setComEntrada] = useState(false)
+  const [valorEntrada, setValorEntrada] = useState('')
   const [itensForm, setItensForm] = useState([
     { produto_id: '', produto_nome: '', quantidade: 1, valor_unitario: 0, preco_base: 0, desconto_percentual: 0, tipo_cliente: 'cliente_final' },
   ])
@@ -97,6 +98,7 @@ export default function Vendas() {
     setSituacaoPagamento('pago')
     setParcelamento('1x')
     setComEntrada(false)
+    setValorEntrada('')
     setItensForm([{ produto_id: '', produto_nome: '', quantidade: 1, valor_unitario: 0, preco_base: 0, desconto_percentual: 0, tipo_cliente: 'cliente_final', quantidade_vendida: 0, quantidade_devolvida: 0 }])
     setModoPagamento(false)
     setMostrarForm(true)
@@ -116,6 +118,7 @@ export default function Vendas() {
             setSituacaoPagamento('pago')
             setParcelamento('1x')
     setComEntrada(false)
+    setValorEntrada('')
             setItensForm([{ produto_id: '', produto_nome: '', quantidade: 1, valor_unitario: 0, preco_base: 0, desconto_percentual: 0, tipo_cliente: 'cliente_final', quantidade_vendida: 0, quantidade_devolvida: 0 }])
             setModoPagamento(false)
             setMostrarForm(true)
@@ -250,25 +253,24 @@ export default function Vendas() {
     return dataParaISO(d)
   }
 
-  function montarParcelas(total, quantidade, dataBase, entrada = false) {
-    const valorTotal = Math.max(0, Number(total || 0))
-    const partes = (quantidade === '3x' ? 3 : quantidade === '2x' ? 2 : 1) + (entrada ? 1 : 0)
-    const valorBase = Number((valorTotal / partes).toFixed(2))
+  function montarParcelas(total, quantidade, dataBase, entrada = false, valorInformado = 0) {
+    const totalCentavos = Math.max(0, Math.round(Number(total || 0) * 100))
+    const numeroParcelas = quantidade === '3x' ? 3 : quantidade === '2x' ? 2 : 1
+    const entradaCentavos = entrada ? Math.min(totalCentavos, Math.max(0, Math.round(Number(valorInformado || 0) * 100))) : 0
+    const saldo = totalCentavos - entradaCentavos
+    const base = Math.floor(saldo / numeroParcelas)
     const parcelas = []
-
-    for (let i = 0; i < partes; i += 1) {
-      const valor = i === partes - 1
-        ? Number((valorTotal - valorBase * (partes - 1)).toFixed(2))
-        : valorBase
-      parcelas.push({
-        numero: i + 1,
-        entrada: entrada && i === 0,
-        percentual: 100 / partes,
-        valor,
-        vencimento: adicionarDias(dataBase, 30 * (entrada ? i : i + 1)),
-      })
+    const criar = (centavos, numero, dias, ehEntrada = false) => ({
+      numero, entrada: ehEntrada,
+      percentual: totalCentavos ? centavos * 100 / totalCentavos : 0,
+      valor: centavos / 100,
+      vencimento: adicionarDias(dataBase, dias),
+    })
+    if (entrada) parcelas.push(criar(entradaCentavos, 1, 0, true))
+    for (let i = 0; i < numeroParcelas; i += 1) {
+      const centavos = i === numeroParcelas - 1 ? saldo - base * (numeroParcelas - 1) : base
+      parcelas.push(criar(centavos, i + 1 + (entrada ? 1 : 0), 30 * (i + 1)))
     }
-
     return parcelas
   }
 
@@ -346,6 +348,7 @@ export default function Vendas() {
     setSituacaoPagamento(venda.situacao_pagamento || 'pago')
     setParcelamento(venda.parcelamento || '1x')
     setComEntrada(Boolean(venda.parcelas_json?.some((p) => p.entrada)))
+    setValorEntrada(venda.parcelas_json?.find((p) => p.entrada)?.valor ?? '')
     setVendaSelecionada(venda)
     setModoPagamento(Boolean(soPagamento && venda.nf_transmitida))
     setMostrarForm(true)
@@ -381,6 +384,11 @@ export default function Vendas() {
 
   async function salvar(e) {
     e.preventDefault()
+    if (situacaoPagamento === 'a_receber' && comEntrada &&
+        (!Number.isFinite(Number(valorEntrada)) || Number(valorEntrada) <= 0 || Number(valorEntrada) >= totalLiquido)) {
+      alert('Informe uma entrada maior que zero e menor que o total da venda. Para pagamento integral, selecione Pago — à vista.')
+      return
+    }
     if (form.status_entrega !== 'a_enviar' && !form.despachado_por) {
       alert('Informe quem despachou a venda: Jane ou Samuel.')
       return
@@ -409,6 +417,7 @@ export default function Vendas() {
       setSituacaoPagamento('pago')
       setParcelamento('1x')
     setComEntrada(false)
+    setValorEntrada('')
       setModoPagamento(false)
       setMostrarForm(false)
       return
@@ -571,6 +580,7 @@ export default function Vendas() {
     setSituacaoPagamento('pago')
     setParcelamento('1x')
     setComEntrada(false)
+    setValorEntrada('')
     setItensForm([{ produto_id: '', produto_nome: '', quantidade: 1, valor_unitario: 0, preco_base: 0, desconto_percentual: 0, tipo_cliente: 'cliente_final' }])
     setModoPagamento(false)
     setMostrarForm(false)
@@ -703,7 +713,7 @@ export default function Vendas() {
   )
   const descontoVenda = Math.max(0, Number(form.desconto_venda || 0))
   const totalLiquido = Math.max(0, subtotalForm - descontoVenda)
-  const parcelasPreviewBase = montarParcelas(totalLiquido, parcelamento, form.data_venda, comEntrada)
+  const parcelasPreviewBase = montarParcelas(totalLiquido, parcelamento, form.data_venda, comEntrada, valorEntrada)
   const parcelasPreview = form.parcelas_json?.length ? form.parcelas_json : parcelasPreviewBase
   const totalForm = totalLiquido
 
@@ -1824,6 +1834,21 @@ export default function Vendas() {
                               }} className="accent-[#9A5B20]" />
                               Com entrada <span className="text-[9px] text-[#8b796a]">Desmarcado: sem entrada</span>
                             </label>
+                            {comEntrada && (
+                              <div className="flex flex-wrap items-end gap-3 mb-2">
+                                <label className="text-[11px] text-[#5d5148]">Valor da entrada (R$)
+                                  <input type="number" min="0.01" max={Math.max(0, totalLiquido - 0.01)} step="0.01" required
+                                    value={valorEntrada} disabled={form.parcelas_json?.some((p) => p.pago)}
+                                    onChange={(e) => {
+                                      setValorEntrada(e.target.value)
+                                      setForm((atual) => ({ ...atual, parcelas_json: [] }))
+                                    }}
+                                    className="block mt-1 w-32 border border-[#decfbd] bg-white rounded-lg px-2 py-1.5 text-[12px] outline-none disabled:opacity-60" />
+                                </label>
+                                <p className="text-[11px] text-[#8b796a] pb-1">Saldo a parcelar: <strong>{formatarMoeda(Math.max(0, totalLiquido - Number(valorEntrada || 0)))}</strong></p>
+                                {form.parcelas_json?.some((p) => p.pago) && <p className="w-full text-[10px] text-[#8b796a]">Valores preservados porque há pagamentos registrados.</p>}
+                              </div>
+                            )}
                             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 90px 140px 70px', columnGap: 8 }} className="items-center px-2 py-1.5 rounded-lg bg-[#f1e8dc] text-[9px] text-[#5b4636] font-medium">
                               <span>Parcela</span><span className="text-right">Valor</span><span className="text-right">Vencimento</span><span className="text-center">Pagamento</span>
                             </div>
