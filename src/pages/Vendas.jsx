@@ -1834,20 +1834,8 @@ export default function Vendas() {
                               }} className="accent-[#9A5B20]" />
                               Com entrada <span className="text-[9px] text-[#8b796a]">Desmarcado: sem entrada</span>
                             </label>
-                            {comEntrada && (
-                              <div className="flex flex-wrap items-end gap-3 mb-2">
-                                <label className="text-[11px] text-[#5d5148]">Valor da entrada (R$)
-                                  <input type="number" min="0.01" max={Math.max(0, totalLiquido - 0.01)} step="0.01" required
-                                    value={valorEntrada} disabled={form.parcelas_json?.some((p) => p.pago)}
-                                    onChange={(e) => {
-                                      setValorEntrada(e.target.value)
-                                      setForm((atual) => ({ ...atual, parcelas_json: [] }))
-                                    }}
-                                    className="block mt-1 w-32 border border-[#decfbd] bg-white rounded-lg px-2 py-1.5 text-[12px] outline-none disabled:opacity-60" />
-                                </label>
-                                <p className="text-[11px] text-[#8b796a] pb-1">Saldo a parcelar: <strong>{formatarMoeda(Math.max(0, totalLiquido - Number(valorEntrada || 0)))}</strong></p>
-                                {form.parcelas_json?.some((p) => p.pago) && <p className="w-full text-[10px] text-[#8b796a]">Valores preservados porque há pagamentos registrados.</p>}
-                              </div>
+                            {comEntrada && form.parcelas_json?.some((p) => p.pago) && (
+                              <p className="mb-2 text-[10px] text-[#8b796a]">Valores preservados porque há pagamentos registrados.</p>
                             )}
                             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 90px 140px 70px', columnGap: 8 }} className="items-center px-2 py-1.5 rounded-lg bg-[#f1e8dc] text-[9px] text-[#5b4636] font-medium">
                               <span>Parcela</span><span className="text-right">Valor</span><span className="text-right">Vencimento</span><span className="text-center">Pagamento</span>
@@ -1856,7 +1844,17 @@ export default function Vendas() {
                               {parcelasPreview.map((parcela) => (
                                 <div key={parcela.numero} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 90px 140px 70px', columnGap: 8 }} className="items-center px-2 py-1.5">
                                   <span className="text-[10px] text-[#3f3025]">{parcela.entrada ? 'Entrada' : `Parcela ${parcela.numero - (comEntrada ? 1 : 0)}/${parcelasPreview.length - (comEntrada ? 1 : 0)}`}</span>
-                                  <span className="text-right text-[11px] font-medium text-[#2f2118]">{formatarMoeda(parcela.valor)}</span>
+                                  {parcela.entrada ? (
+                                    <input type="number" aria-label="Valor da entrada em reais" min="0.01" max={Math.max(0, totalLiquido - 0.01)} step="0.01" required
+                                      value={valorEntrada} disabled={form.parcelas_json?.some((p) => p.pago)}
+                                      onChange={(e) => {
+                                        setValorEntrada(e.target.value)
+                                        setForm((atual) => ({ ...atual, parcelas_json: [] }))
+                                      }}
+                                      className="w-full min-w-0 border border-[#decfbd] bg-white rounded-lg px-2 py-1.5 text-right text-[11px] outline-none disabled:opacity-60" />
+                                  ) : (
+                                    <span className="text-right text-[11px] font-medium text-[#2f2118]">{formatarMoeda(parcela.valor)}</span>
+                                  )}
                                   <input type="date" value={parcela.vencimento} onChange={(e) => setForm({ ...form, parcelas_json: parcelasPreview.map((p) => p.numero === parcela.numero ? { ...p, vencimento: e.target.value } : p) })} className="w-full border border-[#decfbd] bg-white rounded-lg px-2 py-1.5 text-[10px] outline-none" />
                                   <label className="flex items-center justify-center cursor-pointer" title={parcela.pago ? `Paga em ${formatarData(parcela.pago_em)}` : 'Marcar como paga'}>
                                     <input
