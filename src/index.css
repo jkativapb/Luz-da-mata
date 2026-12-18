@@ -43,3 +43,36 @@ button, input, select, textarea {
     font-size: 16px;
   }
 }
+
+
+/* Rolagem principal visível nas páginas do CRM (Vendas, Relatórios e demais telas). */
+.crm-main-scroll {
+  min-height: 0;
+  scrollbar-width: auto;
+  scrollbar-color: #B8782D #F3E8D9;
+  scrollbar-gutter: stable;
+}
+.crm-main-scroll::-webkit-scrollbar {
+  width: 12px;
+}
+.crm-main-scroll::-webkit-scrollbar-track {
+  background: #F3E8D9;
+  border-radius: 8px;
+}
+.crm-main-scroll::-webkit-scrollbar-thumb {
+  background: #B8782D;
+  border: 2px solid #F3E8D9;
+  border-radius: 8px;
+}
+.crm-main-scroll::-webkit-scrollbar-thumb:hover {
+  background: #9A5B20;
+}
+@media (max-width: 767px) {
+  .crm-main-scroll {
+    scrollbar-width: thin;
+    scrollbar-gutter: auto;
+  }
+  .crm-main-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+}
