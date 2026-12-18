@@ -215,7 +215,7 @@ export default function Layout() {
               </div>
             </div>
           )}
-          <main className="flex-1 min-w-0 w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-transparent px-2 sm:px-3 md:px-4 lg:px-[24px] pb-4">
+          <main className="crm-main-scroll flex-1 min-w-0 w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-transparent px-2 sm:px-3 md:px-4 lg:px-[24px] pb-4">
           <Outlet context={{ setPageHeader }} />
           </main>
           <footer className="hidden md:flex h-8 shrink-0 bg-[#fbf7f0]/8 items-center justify-center text-xs text-mata-ink/60 relative overflow-hidden">
