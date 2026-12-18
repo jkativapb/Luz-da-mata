@@ -965,8 +965,7 @@ export default function Vendas() {
       `}</style>
       {/* INDICADORES — 6 cards sempre na mesma linha (colunas fixas, sem depender de breakpoint) */}
       <section
-        className="grid gap-[1px] mb-[1px]"
-        style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}
+        className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-[3px] mb-[3px]"
       >
         {indicadores.map((card) => {
           const Tag = card.lista ? 'button' : 'div'
@@ -996,7 +995,7 @@ export default function Vendas() {
       {/* COLUNA PRINCIPAL + COLUNA DIREITA
           Tudo usa o mesmo grid, para que gráfico/filtros/vendas fiquem
           perfeitamente alinhados entre si, e resumo/detalhes também. */}
-      <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.95fr)_minmax(360px,1fr)] xl:grid-rows-[auto_auto_minmax(0,1fr)] gap-[1px] items-stretch xl:h-[476px]">
+      <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.95fr)_minmax(360px,1fr)] xl:grid-rows-[auto_auto_minmax(0,1fr)] gap-[1px] items-stretch xl:min-h-[calc(100dvh-260px)]">
         {/* ESQUERDA */}
         <div className="min-w-0 min-h-0 flex flex-col gap-[1px] xl:contents">
           {/* GRÁFICO */}
@@ -1591,7 +1590,7 @@ export default function Vendas() {
         <div className="fixed inset-0 bg-[#20140d]/55 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4 z-50">
           <form
             onSubmit={salvar}
-            className="venda-layout relative w-full max-w-[1240px] max-h-[calc(100vh-28px)] overflow-hidden rounded-[22px] border border-[#d9b98f] bg-[#fffdf9] shadow-[0_28px_80px_rgba(35,20,10,0.35)] flex flex-col"
+            className="venda-layout relative w-full max-w-[1240px] max-h-[calc(100dvh-28px)] overflow-hidden rounded-[22px] border border-[#d9b98f] bg-[#fffdf9] shadow-[0_28px_80px_rgba(35,20,10,0.35)] flex flex-col"
           >
             <button
               type="button"

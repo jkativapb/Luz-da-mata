@@ -146,9 +146,6 @@ export default function Dashboard() {
   const hoje = new Date()
   const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`
 
-  const mesReferenciaVendedor = mesFinanceiro || mesAtual
-  const anoReferenciaVendedor = Number(mesReferenciaVendedor.slice(0, 4))
-
   let rendaAcumulada = 0
   let rendaMes = 0
   let totalRecebido = 0
@@ -180,10 +177,10 @@ export default function Dashboard() {
 
       const nomeVendedor = v.vendedor_nome || 'Não informado'
       if (!vendedorTotais[nomeVendedor]) vendedorTotais[nomeVendedor] = { totalAno: 0, totalMes: 0, vendas: 0 }
-      if (dataVenda && dataVenda.getFullYear() === anoReferenciaVendedor) {
+      if (dataVenda && dataVenda.getFullYear() === hoje.getFullYear()) {
         vendedorTotais[nomeVendedor].totalAno += totalVendaAtual
       }
-      if (dataVenda && chaveMes(v.data_venda) === mesReferenciaVendedor) {
+      if (dataVenda && chaveMes(v.data_venda) === mesAtual) {
         vendedorTotais[nomeVendedor].totalMes += totalVendaAtual
       }
       vendedorTotais[nomeVendedor].vendas += 1
@@ -355,20 +352,9 @@ export default function Dashboard() {
   })
   const recebidoVendasAnteriores = contasRecebidasVendasAnteriores.reduce((total, c) => total + c.valor, 0)
 
-  // A seleção sincroniza o quadro financeiro e o gráfico por vendedor.
-  const chaveDataFinanceira = (data) => data
-    ? `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}` : null
-  const pertenceAoMesFinanceiro = (data) => !mesFinanceiro || chaveDataFinanceira(data) === mesFinanceiro
-  // Atrasos permanecem visíveis de todos os meses até a baixa.
-  const atrasoFiltrado = contasEmAtraso
-  const vencerFiltrado = contasAVencer.filter((c) => pertenceAoMesFinanceiro(c.vencimento))
-  const recebidosFiltrados = mesFinanceiro
-    ? contasRecebidas.filter((c) => chaveDataFinanceira(c.dataPagamento) === mesFinanceiro)
-    : contasRecebidasNoMes
-
   // Gráfico por vendedor: acumulado do ano, vendas do mês e recebimentos do mês.
   const recebidoMesPorVendedor = {}
-  recebidosFiltrados.forEach((conta) => {
+  contasRecebidasNoMes.forEach((conta) => {
     const nome = conta.venda?.vendedor_nome || 'Não informado'
     recebidoMesPorVendedor[nome] = (recebidoMesPorVendedor[nome] || 0) + conta.valor
   })
@@ -380,11 +366,19 @@ export default function Dashboard() {
       recebidoMes: recebidoMesPorVendedor[nome] || 0,
       vendas: dados.vendas,
     }))
-    .sort((a, b) => mesFinanceiro
-      ? b.totalMes - a.totalMes || b.recebidoMes - a.recebidoMes || b.totalAno - a.totalAno
-      : b.totalAno - a.totalAno)
+    .sort((a, b) => b.totalAno - a.totalAno)
     .slice(0, 6)
 
+  // A seleção afeta somente o quadro financeiro e suas listas.
+  const chaveDataFinanceira = (data) => data
+    ? `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}` : null
+  const pertenceAoMesFinanceiro = (data) => !mesFinanceiro || chaveDataFinanceira(data) === mesFinanceiro
+  // Atrasos permanecem visíveis de todos os meses até a baixa.
+  const atrasoFiltrado = contasEmAtraso
+  const vencerFiltrado = contasAVencer.filter((c) => pertenceAoMesFinanceiro(c.vencimento))
+  const recebidosFiltrados = mesFinanceiro
+    ? contasRecebidas.filter((c) => chaveDataFinanceira(c.dataPagamento) === mesFinanceiro)
+    : contasRecebidasNoMes
   const anterioresFiltrados = recebidosFiltrados.filter((c) => {
     const mesVenda = chaveDataFinanceira(dataLocal(c.venda?.data_venda))
     return mesVenda && mesVenda < (mesFinanceiro || mesAtual)
@@ -532,9 +526,9 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="w-full pt-px pb-1 space-y-0">
+    <div className="w-full min-h-full pt-px pb-2 space-y-1 flex flex-col">
       {/* QUADRO 1 — Vendas */}
-      <section className="grid grid-cols-1 xl:grid-cols-[1.15fr_0.85fr] gap-x-px gap-y-px mb-0">
+      <section className="grid grid-cols-1 xl:grid-cols-[1.15fr_0.85fr] gap-x-2 gap-y-2 mb-0 xl:flex-1 xl:min-h-[280px]">
         <div className="bg-white/90 border border-[#eadfce] rounded-2xl px-3 py-[8px] shadow-[0_10px_30px_rgba(77,45,18,0.05)]">
           <div className="flex items-center gap-2 mb-[6px]">
             <span className="text-[#9A5B20] text-[15px]">▥</span>
@@ -564,12 +558,12 @@ export default function Dashboard() {
                   if (chave) selecionarMesFinanceiro(chave)
                 }} margin={{ top: 8, right: 4, left: -14, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="#EDE3D3" vertical={false} /><XAxis dataKey="mes" tick={({ x, y, payload }) => {
                   const item = graficoMensal.find((m) => m.mes === payload.value)
-                  return <text x={x} y={y + 12} textAnchor="middle" fontSize={10} fill={mesFinanceiro === item?.chave ? '#5C6E4A' : '#59483A'} fontWeight={mesFinanceiro === item?.chave ? 700 : 400} style={{ cursor: 'pointer' }} role="button" tabIndex={0} aria-label={`Filtrar vendas e contas de ${payload.value}`} onClick={(e) => { e.stopPropagation(); if (item) selecionarMesFinanceiro(item.chave) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (item) selecionarMesFinanceiro(item.chave) } }}>{payload.value}</text>
+                  return <text x={x} y={y + 12} textAnchor="middle" fontSize={10} fill={mesFinanceiro === item?.chave ? '#5C6E4A' : '#59483A'} fontWeight={mesFinanceiro === item?.chave ? 700 : 400} style={{ cursor: 'pointer' }} role="button" tabIndex={0} aria-label={`Filtrar contas de ${payload.value}`} onClick={(e) => { e.stopPropagation(); if (item) selecionarMesFinanceiro(item.chave) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (item) selecionarMesFinanceiro(item.chave) } }}>{payload.value}</text>
                 }} axisLine={{ stroke: '#D9C7AE' }} tickLine={false} /><YAxis tick={{ fontSize: 10, fill: '#59483A' }} width={48} axisLine={false} tickLine={false} /><Tooltip formatter={(v) => formatarMoeda(v)} /><Bar dataKey="total" fill="#A96A26" radius={[5, 5, 0, 0]} maxBarSize={36} cursor="pointer">{graficoMensal.map((item) => <Cell key={item.chave} fill={mesFinanceiro === item.chave ? '#5C6E4A' : '#A96A26'} opacity={mesFinanceiro && mesFinanceiro !== item.chave ? 0.5 : 1} />)}</Bar></BarChart></ResponsiveContainer>
               </div>
             </div>
             <div className="min-w-0 lg:border-l lg:border-[#eadfce] lg:pl-4">
-              <div className="mb-[4px]"><div className="flex items-center justify-between gap-1"><h4 className="font-display text-[15px] text-mata-ink">Vendas por vendedor</h4><span className="text-[9px] text-mata-ink/50">{mesFinanceiro ? rotuloMes(mesFinanceiro) : 'Ano e mês atual'}</span></div><div className="flex flex-wrap gap-x-3 gap-y-1 text-[8px] text-mata-ink/65"><span className="inline-flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-sm bg-[#5C6E4A]" />Acumulado no ano</span><span className="inline-flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-sm bg-[#A96A26]" />Vendas do mês</span><span className="inline-flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-sm bg-[#C9A15A]" />Recebidos no mês</span></div></div>
+              <div className="mb-[4px]"><div className="flex items-center justify-between gap-1"><h4 className="font-display text-[15px] text-mata-ink">Vendas por vendedor</h4><span className="text-[9px] text-mata-ink/50">Ano e mês atual</span></div><div className="flex flex-wrap gap-x-3 gap-y-1 text-[8px] text-mata-ink/65"><span className="inline-flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-sm bg-[#5C6E4A]" />Acumulado no ano</span><span className="inline-flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-sm bg-[#A96A26]" />Vendas do mês</span><span className="inline-flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-sm bg-[#C9A15A]" />Recebidos no mês</span></div></div>
               {vendasPorVendedor.length === 0 ? <div className="h-[128px] flex items-center justify-center text-[9px] text-mata-ink/45 text-center">Ainda não há vendas atribuídas a vendedores.</div> : <div className="h-[150px] min-w-0"><ResponsiveContainer width="100%" height="100%"><BarChart data={vendasPorVendedor} layout="vertical" margin={{ top: 4, right: 46, left: 0, bottom: 0 }} barCategoryGap="18%" barGap={2}><CartesianGrid strokeDasharray="3 3" stroke="#EDE3D3" horizontal={false} /><XAxis type="number" tick={{ fontSize: 8, fill: '#59483A' }} axisLine={{ stroke: '#D9C7AE' }} tickLine={false} /><YAxis type="category" dataKey="nome" width={70} tick={{ fontSize: 8, fill: '#59483A' }} axisLine={false} tickLine={false} /><Bar dataKey="totalAno" name="Acumulado no ano" fill="#5C6E4A" radius={[0, 3, 3, 0]} maxBarSize={7}><LabelList dataKey="totalAno" position="right" formatter={(v) => v > 0 ? formatarMoeda(v) : ''} style={{ fontSize: 7, fill: '#59483A' }} /></Bar><Bar dataKey="totalMes" name="Vendas do mês" fill="#A96A26" radius={[0, 3, 3, 0]} maxBarSize={7}><LabelList dataKey="totalMes" position="right" formatter={(v) => v > 0 ? formatarMoeda(v) : ''} style={{ fontSize: 7, fill: '#59483A' }} /></Bar><Bar dataKey="recebidoMes" name="Recebidos no mês" fill="#C9A15A" radius={[0, 3, 3, 0]} maxBarSize={7}><LabelList dataKey="recebidoMes" position="right" formatter={(v) => v > 0 ? formatarMoeda(v) : ''} style={{ fontSize: 7, fill: '#59483A' }} /></Bar></BarChart></ResponsiveContainer></div>}
             </div>
           </div>
@@ -596,7 +590,7 @@ export default function Dashboard() {
       </section>
 
       {/* QUADROS 3 e 4 — Avaliação e relacionamento */}
-      <section className="grid grid-cols-1 xl:grid-cols-2 gap-x-2 gap-y-px mb-0">
+      <section className="grid grid-cols-1 xl:grid-cols-2 gap-x-2 gap-y-2 mb-0 xl:flex-1 xl:min-h-[120px]">
         <div className="bg-white/90 border border-[#eadfce] rounded-2xl px-3 py-[7px] shadow-[0_10px_30px_rgba(77,45,18,0.05)]">
           <div className="flex items-center gap-2 mb-[6px]"><span className="text-[#9A5B20] text-[17px]">♧</span><h3 className="font-display text-[15px] text-mata-ink">Vendas em avaliação</h3></div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-px gap-y-2">
@@ -618,7 +612,7 @@ export default function Dashboard() {
       </section>
 
       {/* QUADRO 5 — Meta x realizado */}
-      <section className="bg-white/90 border border-[#eadfce] rounded-2xl px-3 py-[7px] shadow-[0_10px_30px_rgba(77,45,18,0.05)] mb-1">
+      <section className="bg-white/90 border border-[#eadfce] rounded-2xl px-3 py-[7px] shadow-[0_10px_30px_rgba(77,45,18,0.05)] mb-1 xl:flex-1 xl:min-h-[80px]">
         <div className="flex items-center justify-between gap-3 mb-0"><div className="flex items-center gap-3"><span className="text-[#9A5B20] text-[17px]">◎</span><h3 className="font-display text-[15px] text-mata-ink">Meta x realizado</h3></div><span className="border border-[#eadfce] rounded-xl px-2.5 py-1 text-[9px] text-mata-ink/65 bg-[#fbf7f0]">{new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</span></div>
         {metaMes === null ? <div className="py-5 text-[9px] text-mata-ink/45 text-center">Meta não definida para este mês. Cadastre a meta mensal nas configurações do negócio.</div> : <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr_1fr_105px] gap-1.5 items-center">
           <div className="bg-[#fcf6ed] border border-[#eee0cc] rounded-xl p-2"><p className="text-[9px] text-mata-ink/60">Meta do mês</p><p className="font-display text-[17px] lg:text-[21px] text-mata-ink mt-1">{formatarMoeda(metaMes)}</p></div>
