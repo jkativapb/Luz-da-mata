@@ -51,16 +51,17 @@ function dataDeHojeFormatada() {
 export default function Layout() {
   const { session, sair } = useAuth()
   const [menuAberto, setMenuAberto] = useState(false)
+  const [perfilAberto, setPerfilAberto] = useState(false)
   const [pageHeader, setPageHeader] = useState({ title: '', subtitle: '', actions: null })
   const nome = nomeExibicao(session)
   const dataHoje = dataDeHojeFormatada()
 
   return (
-    <div className="h-screen w-screen max-w-[100vw] bg-mata-cream block md:flex overflow-hidden">
+    <div className="h-[100dvh] min-h-[100svh] w-full max-w-[100vw] bg-mata-cream flex overflow-hidden">
       {/* Desktop mantém o menu lateral. No celular ele vira uma gaveta. */}
       <aside
-        className={`w-60 text-mata-cream flex flex-col shrink-0 relative overflow-hidden bg-mata-bark
-          flex fixed md:static inset-y-0 left-0 z-50 h-full
+        className={`w-60 max-w-[85vw] text-mata-cream flex flex-col shrink-0 relative overflow-hidden bg-mata-bark
+          fixed md:static inset-y-0 left-0 z-50 h-[100dvh] md:h-full
           transition-transform duration-300 ease-in-out
           ${menuAberto ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
         style={{
@@ -153,7 +154,7 @@ export default function Layout() {
 
             <button
               type="button"
-              onClick={() => setMenuAberto((v) => !v)}
+              onClick={() => setPerfilAberto((v) => !v)}
               className="flex items-center gap-2"
             >
               <span className="w-8 h-8 rounded-full bg-mata-copper text-white text-xs font-medium flex items-center justify-center">
@@ -169,8 +170,8 @@ export default function Layout() {
             </button>
           </div>
 
-          {menuAberto && (
-            <div className="absolute top-14 right-6 bg-white border border-mata-sand rounded-lg shadow-lg py-1 w-40 z-30">
+          {perfilAberto && (
+            <div className="absolute top-14 right-3 md:right-6 bg-white border border-mata-sand rounded-lg shadow-lg py-1 w-40 z-30">
               <button
                 onClick={sair}
                 className="w-full text-left px-4 py-2 text-sm text-mata-ink/70 hover:bg-mata-sand/40"
@@ -182,7 +183,7 @@ export default function Layout() {
         </header>
 
         <div
-          className="flex-1 min-h-0 flex flex-col bg-no-repeat bg-top"
+          className="flex-1 min-h-0 min-w-0 flex flex-col bg-no-repeat bg-top"
           style={{
             backgroundImage: `url(${fundoCentro})`,
             backgroundSize: '100% 100%',
@@ -191,7 +192,7 @@ export default function Layout() {
           }}
         >
           {pageHeader.title && (
-            <div className="min-h-[72px] md:h-[85px] shrink-0 w-full px-3 md:px-6 py-3 md:py-0 flex flex-wrap items-center gap-3 md:gap-4 relative overflow-hidden bg-transparent">
+            <div className="min-h-[64px] md:h-[85px] shrink-0 w-full px-3 md:px-6 py-2 md:py-0 flex flex-wrap items-center gap-2 md:gap-4 relative overflow-hidden bg-transparent">
               <div className="relative z-10 min-w-0 shrink-0 max-w-full">
                 <h2 className="font-display text-[28px] md:text-[32px] lg:text-[38px] text-mata-ink leading-tight">
                   {pageHeader.title}
@@ -214,7 +215,7 @@ export default function Layout() {
               </div>
             </div>
           )}
-          <main className="flex-1 min-w-0 w-full min-h-0 overflow-y-auto overflow-x-hidden bg-transparent px-3 md:px-4 lg:px-[24px] pb-4">
+          <main className="flex-1 min-w-0 w-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-transparent px-2 sm:px-3 md:px-4 lg:px-[24px] pb-4">
           <Outlet context={{ setPageHeader }} />
           </main>
           <footer className="hidden md:flex h-8 shrink-0 bg-[#fbf7f0]/8 items-center justify-center text-xs text-mata-ink/60 relative overflow-hidden">
